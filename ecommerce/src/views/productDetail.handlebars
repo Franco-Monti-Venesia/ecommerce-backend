@@ -1,0 +1,79 @@
+<div class="product-detail">
+  <a href="/products" class="back-link">← Volver al catálogo</a>
+
+  <div class="detail-grid">
+    <div class="detail-image">
+      {{#if product.thumbnails.length}}
+      <img src="{{product.thumbnails.[0]}}" alt="{{product.title}}" />
+      {{else}}
+      <div class="img-placeholder-large">📦</div>
+      {{/if}}
+    </div>
+
+    <div class="detail-info">
+      <span class="badge">{{product.category}}</span>
+      <h1>{{product.title}}</h1>
+      <p class="detail-description">{{product.description}}</p>
+
+      <div class="detail-meta">
+        <div class="meta-item">
+          <span class="meta-label">Código</span>
+          <span class="meta-value">{{product.code}}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Stock</span>
+          <span class="meta-value">{{product.stock}} unidades</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Estado</span>
+          <span class="meta-value">{{#if product.status}}Disponible ✓{{else}}No disponible{{/if}}</span>
+        </div>
+      </div>
+
+      <div class="detail-price">${{product.price}}</div>
+
+      <div class="add-to-cart-section">
+        <label for="cartId">ID del carrito:</label>
+        <input type="text" id="cartId" placeholder="Ingresá el ID del carrito" class="filter-input" />
+        <button
+          class="btn btn-primary btn-large"
+          onclick="addToCart('{{product._id}}')"
+        >
+          🛒 Agregar al carrito
+        </button>
+        <p id="cart-message" class="cart-message"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function addToCart(productId) {
+  const cartId = document.getElementById('cartId').value.trim();
+  const msg = document.getElementById('cart-message');
+
+  if (!cartId) {
+    msg.textContent = '⚠️ Por favor ingresá el ID del carrito';
+    msg.className = 'cart-message error';
+    return;
+  }
+
+  try {
+    const res = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+      method: 'POST'
+    });
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      msg.textContent = '✅ Producto agregado al carrito';
+      msg.className = 'cart-message success';
+    } else {
+      msg.textContent = `❌ ${data.message}`;
+      msg.className = 'cart-message error';
+    }
+  } catch (err) {
+    msg.textContent = '❌ Error al agregar al carrito';
+    msg.className = 'cart-message error';
+  }
+}
+</script>

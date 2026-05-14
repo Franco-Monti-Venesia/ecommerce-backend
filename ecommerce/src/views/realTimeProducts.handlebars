@@ -1,0 +1,103 @@
+<div class="page-header">
+  <h1>⚡ Productos en Tiempo Real</h1>
+  <p class="subtitle">Los cambios se reflejan automáticamente vía WebSockets</p>
+  <span class="status-dot" id="status">● Conectando...</span>
+</div>
+
+<!-- Add product form -->
+<div class="rt-form-card">
+  <h2>Agregar producto</h2>
+  <div class="rt-form">
+    <input type="text" id="title" placeholder="Título *" class="filter-input" />
+    <input type="text" id="description" placeholder="Descripción *" class="filter-input" />
+    <input type="text" id="code" placeholder="Código único *" class="filter-input" />
+    <input type="number" id="price" placeholder="Precio *" class="filter-input" />
+    <input type="number" id="stock" placeholder="Stock *" class="filter-input" />
+    <input type="text" id="category" placeholder="Categoría *" class="filter-input" />
+    <button class="btn btn-primary" onclick="addProduct()">➕ Agregar</button>
+  </div>
+  <p id="form-msg" class="cart-message"></p>
+</div>
+
+<!-- Live products list -->
+<div id="products-list" class="rt-products-list">
+  {{#each products}}
+  <div class="rt-product-item" id="rt-{{_id}}">
+    <div>
+      <strong>{{title}}</strong>
+      <span class="rt-category">{{category}}</span>
+    </div>
+    <div class="rt-product-right">
+      <span class="product-price">${{price}}</span>
+      <button class="btn btn-danger btn-sm" onclick="deleteProduct('{{_id}}')">Eliminar</button>
+    </div>
+  </div>
+  {{/each}}
+</div>
+
+<script>
+const socket = io();
+
+socket.on('connect', () => {
+  document.getElementById('status').textContent = '● Conectado';
+  document.getElementById('status').style.color = '#22c55e';
+  socket.emit('getProducts');
+});
+
+socket.on('disconnect', () => {
+  document.getElementById('status').textContent = '● Desconectado';
+  document.getElementById('status').style.color = '#ef4444';
+});
+
+socket.on('updateProducts', (products) => {
+  const list = document.getElementById('products-list');
+  list.innerHTML = products.map(p => `
+    <div class="rt-product-item" id="rt-${p._id}">
+      <div>
+        <strong>${p.title}</strong>
+        <span class="rt-category">${p.category}</span>
+      </div>
+      <div class="rt-product-right">
+        <span class="product-price">$${p.price}</span>
+        <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p._id}')">Eliminar</button>
+      </div>
+    </div>
+  `).join('');
+});
+
+socket.on('error', (err) => {
+  document.getElementById('form-msg').textContent = `❌ ${err.message}`;
+  document.getElementById('form-msg').className = 'cart-message error';
+});
+
+function getField(id) {
+  return document.getElementById(id).value.trim();
+}
+
+function addProduct() {
+  const title = getField('title');
+  const description = getField('description');
+  const code = getField('code');
+  const price = parseFloat(getField('price'));
+  const stock = parseInt(getField('stock'));
+  const category = getField('category');
+
+  if (!title || !description || !code || isNaN(price) || isNaN(stock) || !category) {
+    document.getElementById('form-msg').textContent = '⚠️ Completá todos los campos obligatorios';
+    document.getElementById('form-msg').className = 'cart-message error';
+    return;
+  }
+
+  socket.emit('newProduct', { title, description, code, price, stock, category });
+
+  ['title','description','code','price','stock','category'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('form-msg').textContent = '✅ Producto enviado';
+  document.getElementById('form-msg').className = 'cart-message success';
+}
+
+function deleteProduct(id) {
+  socket.emit('deleteProduct', id);
+}
+</script>

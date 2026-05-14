@@ -1,0 +1,72 @@
+<div class="page-header">
+  <h1>🛒 Mi Carrito</h1>
+  <p class="subtitle">ID: {{cart._id}}</p>
+</div>
+
+{{#if cart.products.length}}
+<div class="cart-container">
+  <div class="cart-items">
+    {{#each cart.products}}
+    <div class="cart-item" id="item-{{product._id}}">
+      <div class="cart-item-info">
+        <h3>{{product.title}}</h3>
+        <p class="cart-item-category">{{product.category}}</p>
+        <span class="cart-item-price">${{product.price}} c/u</span>
+      </div>
+      <div class="cart-item-actions">
+        <span class="quantity-badge">x{{quantity}}</span>
+        <span class="cart-item-subtotal">${{product.price}}</span>
+        <button
+          class="btn btn-danger btn-sm"
+          onclick="removeFromCart('{{../cart._id}}', '{{product._id}}')"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+    {{/each}}
+  </div>
+
+  <div class="cart-summary">
+    <h3>Resumen</h3>
+    <div class="summary-total">
+      <span>Total:</span>
+      <span class="total-price">${{total}}</span>
+    </div>
+    <button class="btn btn-danger btn-large" onclick="clearCart('{{cart._id}}')">
+      🗑️ Vaciar carrito
+    </button>
+  </div>
+</div>
+
+{{else}}
+<div class="empty-state">
+  <p>🛒 Tu carrito está vacío</p>
+  <a href="/products" class="btn btn-primary">Ver productos</a>
+</div>
+{{/if}}
+
+<script>
+async function removeFromCart(cartId, productId) {
+  try {
+    const res = await fetch(`/api/carts/${cartId}/products/${productId}`, {
+      method: 'DELETE'
+    });
+    const data = await res.json();
+    if (data.status === 'success') location.reload();
+  } catch (err) {
+    alert('Error al eliminar producto');
+  }
+}
+
+async function clearCart(cartId) {
+  if (!confirm('¿Querés vaciar el carrito?')) return;
+  try {
+    const res = await fetch(`/api/carts/${cartId}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.status === 'success') location.reload();
+  } catch (err) {
+    alert('Error al vaciar el carrito');
+  }
+}
+</script>
